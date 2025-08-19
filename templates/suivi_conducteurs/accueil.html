@@ -1,0 +1,118 @@
+{% extends 'suivi_conducteurs/base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">Tableau de bord</h1>
+    </div>
+</div>
+
+<!-- Statistiques rapides -->
+<div class="row mb-4">
+    <div class="col-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-primary">{{ nb_conducteurs }}</h3>
+                <p class="mb-0">Conducteurs actifs</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-success">{{ nb_notateurs }}</h3>
+                <p class="mb-0">Notateurs</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-info">{{ nb_notations }}</h3>
+                <p class="mb-0">Notations effectuées</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-3">
+        <div class="card">
+            <div class="card-body text-center">
+                {% if derniere_notation %}
+                    <h5 class="text-warning">{{ derniere_notation.date_notation|date:"d/m/Y" }}</h5>
+                    <p class="mb-0">Dernière notation</p>
+                {% else %}
+                    <h5 class="text-muted">-</h5>
+                    <p class="mb-0">Aucune notation</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Actions rapides -->
+<div class="row">
+    <div class="col-8">
+        <div class="card">
+            <div class="card-header">
+                <h3>Actions rapides</h3>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6 mb-3">
+                        <a href="{% url 'suivi_conducteurs:creer_notation' %}" class="btn btn-primary w-100">
+                            ➕ Nouvelle notation
+                        </a>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <a href="{% url 'suivi_conducteurs:liste_notations' %}" class="btn btn-info w-100">
+                            📋 Voir toutes les notations
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="{% url 'suivi_conducteurs:statistiques' %}" class="btn btn-success w-100">
+                            📈 Statistiques détaillées
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="/admin/" class="btn btn-secondary w-100" target="_blank">
+                            ⚙️ Administration
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-4">
+        <div class="card">
+            <div class="card-header">
+                <h3>Informations système</h3>
+            </div>
+            <div class="card-body">
+                <p><strong>Version :</strong> 1.0.0</p>
+                <p><strong>Dernière mise à jour :</strong> {{ "now"|date:"d/m/Y H:i" }}</p>
+                <p class="mb-0"><strong>Statut :</strong> <span class="text-success">✅ Opérationnel</span></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if derniere_notation %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h3>Dernière notation effectuée</h3>
+            </div>
+            <div class="card-body">
+                <p><strong>Conducteur :</strong> {{ derniere_notation.conducteur.nom_complet }}</p>
+                <p><strong>Notateur :</strong> {{ derniere_notation.notateur.nom_complet }}</p>
+                <p><strong>Date :</strong> {{ derniere_notation.date_notation|date:"d/m/Y" }}</p>
+                <a href="{% url 'suivi_conducteurs:notation_detail' derniere_notation.id %}" class="btn btn-primary">
+                    Voir les détails
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

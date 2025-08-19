@@ -1,0 +1,171 @@
+<!-- suivi_conducteurs/templates/suivi_conducteurs/notation_detail.html -->
+{% extends 'suivi_conducteurs/base.html' %}
+
+{% block title %}{{ title }} - Suivi des Conducteurs{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>{{ title }}</h1>
+    <a href="{% url 'suivi_conducteurs:liste_notations' %}" class="btn btn-secondary">
+        ← Retour à la liste
+    </a>
+</div>
+
+<!-- Informations de la notation -->
+<div class="row mb-4">
+    <div class="col-8">
+        <div class="card">
+            <div class="card-header">
+                <h3>Informations générales</h3>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6">
+                        <p><strong>Conducteur :</strong> {{ notation.conducteur.nom_complet }}</p>
+                        <p><strong>Société :</strong> {{ notation.conducteur.salsocid.socnom }}</p>
+                        {% if notation.conducteur.interim_p %}
+                            <p><strong>Statut :</strong> <span class="badge badge-warning">Intérimaire</span></p>
+                        {% endif %}
+                    </div>
+                    <div class="col-6">
+                        <p><strong>Notateur :</strong> {{ notation.notateur.nom_complet }}</p>
+                        <p><strong>Service :</strong> {{ notation.notateur.service.nom }}</p>
+                        <p><strong>Date de notation :</strong> {{ notation.date_notation|date:"d/m/Y" }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-4">
+        <div class="card">
+            <div class="card-header">
+                <h3>Score global</h3>
+            </div>
+            <div class="card-body text-center">
+                {% if score > 0 %}
+                    <h1 class="score-badge-large mb-3" id="score-display">{{ score }}%</h1>
+                    <p class="mb-0">{{ notes|length }} critère(s) noté(s)</p>
+                {% else %}
+                    <h2 class="text-muted">Aucune note</h2>
+                    <p class="mb-0">Pas de critères notés</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Détail des notes -->
+<div class="card">
+    <div class="card-header">
+        <h3>Détail des notes par critère</h3>
+    </div>
+    <div class="card-body">
+        {% if notes_enrichies %}
+            <div class="criteres-grid">
+                {% for item in notes_enrichies %}
+                    <div class="critere-card">
+                        <h4 class="mb-2">{{ item.note.critere.nom }}</h4>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted">{{ item.note.critere.valeur_mini }}-{{ item.note.critere.valeur_maxi }}</span>
+                            {% if item.note.valeur %}
+                                <span class="note-badge">{{ item.note.valeur }}/{{ item.note.critere.valeur_maxi }}</span>
+                            {% else %}
+                                <span class="text-muted">Non noté</span>
+                            {% endif %}
+                        </div>
+                        {% if item.note.valeur %}
+                            <div class="progress mt-2">
+                                <div class="progress-bar" style="width: {{ item.pourcentage }}%"></div>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center">
+                <p class="text-muted">Aucune note n'a été attribuée pour cette notation.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Actions -->
+<div class="d-flex justify-content-between mt-4">
+    <a href="{% url 'suivi_conducteurs:tableau_bord_conducteur' notation.conducteur.salid %}" class="btn btn-info">
+        📊 Tableau de bord du conducteur
+    </a>
+    <div>
+        <a href="{% url 'suivi_conducteurs:creer_notation' %}" class="btn btn-success">
+            ➕ Nouvelle notation
+        </a>
+        <a href="{% url 'suivi_conducteurs:liste_notations' %}" class="btn btn-primary">
+            📋 Toutes les notations
+        </a>
+    </div>
+</div>
+
+<style>
+.score-badge-large {
+    font-size: 3rem;
+    font-weight: bold;
+    margin: 0;
+}
+
+.note-badge {
+    background: #667eea;
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-weight: bold;
+    font-size: 1.1rem;
+}
+
+.progress {
+    height: 8px;
+    background: #e9ecef;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    background: linear-gradient(90deg, #dc3545 0%, #ffc107 50%, #28a745 100%);
+    height: 100%;
+    transition: width 0.3s ease;
+}
+
+.critere-card {
+    border: 2px solid #dee2e6;
+    transition: border-color 0.3s ease;
+}
+
+.critere-card:hover {
+    border-color: #667eea;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Ajouter la couleur appropriée au score global
+    const scoreDisplay = document.getElementById('score-display');
+    if (scoreDisplay) {
+        const scoreText = scoreDisplay.textContent.replace('%', '');
+        const score = parseFloat(scoreText);
+        
+        if (!isNaN(score)) {
+            scoreDisplay.classList.add(getScoreClass(score));
+        }
+    }
+    
+    // Animation des barres de progression
+    const progressBars = document.querySelectorAll('.progress-bar');
+    progressBars.forEach(function(bar) {
+        const width = bar.style.width;
+        bar.style.width = '0%';
+        setTimeout(function() {
+            bar.style.width = width;
+        }, 100);
+    });
+});
+</script>
+{% endblock %}

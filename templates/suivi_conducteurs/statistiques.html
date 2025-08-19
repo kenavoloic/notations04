@@ -1,0 +1,183 @@
+<!-- suivi_conducteurs/templates/suivi_conducteurs/statistiques.html -->
+{% extends 'suivi_conducteurs/base.html' %}
+
+{% block title %}{{ title }} - Suivi des Conducteurs{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+	<h1>{{ title }}</h1>
+	<a href="{% url 'suivi_conducteurs:accueil' %}" class="btn btn-secondary">
+		← Retour à l'accueil
+	</a>
+</div>
+
+<!-- Statistiques générales -->
+<div class="row mb-4">
+	<div class="col-3">
+		<div class="card">
+			<div class="card-body text-center">
+				<h3 class="text-info">{{ nb_total_notations }}</h3>
+				<p class="mb-0">Notations totales</p>
+			</div>
+		</div>
+	</div>
+	<div class="col-3">
+		<div class="card">
+			<div class="card-body text-center">
+				<h3 class="text-success">{{ nb_conducteurs_notes }}</h3>
+				<p class="mb-0">Conducteurs notés</p>
+			</div>
+		</div>
+	</div>
+	<div class="col-3">
+		<div class="card">
+			<div class="card-body text-center">
+				<h3 class="text-warning">{{ top_conducteurs|length }}</h3>
+				<p class="mb-0">Conducteurs évalués</p>
+			</div>
+		</div>
+	</div>
+	<div class="col-3">
+		<div class="card">
+			<div class="card-body text-center">
+				{% if top_conducteurs %}
+				<h3 class="text-primary">{{ top_conducteurs.0.score_moyen }}%</h3>
+				<p class="mb-0">Meilleur score</p>
+				{% else %}
+				<h3 class="text-muted">-</h3>
+				<p class="mb-0">Pas de données</p>
+				{% endif %}
+			</div>
+		</div>
+	</div>
+</div>
+
+<!-- Top 10 des conducteurs -->
+{% if top_conducteurs %}
+<div class="card">
+	<div class="card-header">
+		<h3>🏆 Top 10 des conducteurs</h3>
+	</div>
+	<div class="card-body">
+		<div class="table-responsive">
+			<table class="table">
+				<thead>
+					<tr>
+						<th>Rang</th>
+						<th>Conducteur</th>
+						<th>Société</th>
+						<th>Score moyen</th>
+						<th>Nb notations</th>
+						<th>Statut</th>
+						<th>Actions</th>
+					</tr>
+				</thead>
+				<tbody>
+					{% for item in top_conducteurs %}
+					<tr>
+						<td>
+							{% if forloop.counter <= 3 %} <span class="badge badge-warning">{{ forloop.counter }}</span>
+								{% else %}
+								{{ forloop.counter }}
+								{% endif %}
+						</td>
+						<td>
+							<strong>{{ item.conducteur.nom_complet }}</strong>
+							{% if item.conducteur.interim_p %}
+							<span class="badge badge-info">Intérim</span>
+							{% endif %}
+						</td>
+						<td>{{ item.conducteur.salsocid.socnom }}</td>
+						<td>
+							<span class="score-badge" data-score="{{ item.score_moyen }}">
+								{{ item.score_moyen }}%
+							</span>
+						</td>
+						<td>{{ item.nb_notations }}</td>
+						<td>
+							{% if item.conducteur.salactif %}
+							<span class="badge badge-success">Actif</span>
+							{% else %}
+							<span class="badge badge-secondary">Inactif</span>
+							{% endif %}
+						</td>
+						<td>
+							<a href="{% url 'suivi_conducteurs:tableau_bord_conducteur' item.conducteur.salid %}"
+								class="btn btn-primary btn-sm">
+								📊 Détails
+							</a>
+						</td>
+					</tr>
+					{% endfor %}
+				</tbody>
+			</table>
+		</div>
+	</div>
+</div>
+{% else %}
+<div class="card">
+	<div class="card-body text-center">
+		<h3 class="text-muted">Aucune donnée disponible</h3>
+		<p class="text-muted">Il n'y a pas encore de notations dans le système.</p>
+		{% if user.is_superuser or 'Exploitation' in user.groups.all|join:',' %}
+		<a href="{% url 'suivi_conducteurs:creer_notation' %}" class="btn btn-primary">
+			➕ Créer la première notation
+		</a>
+		{% endif %}
+	</div>
+</div>
+{% endif %}
+
+<!-- Actions rapides -->
+<div class="d-flex justify-content-between mt-4">
+	<div>
+		<a href="{% url 'suivi_conducteurs:liste_notations' %}" class="btn btn-info">
+			📋 Toutes les notations
+		</a>
+	</div>
+	<div>
+		{% if user.is_superuser or 'Exploitation' in user.groups.all|join:',' %}
+		<a href="{% url 'suivi_conducteurs:creer_notation' %}" class="btn btn-success">
+			➕ Nouvelle notation
+		</a>
+		{% endif %}
+		<a href="{% url 'suivi_conducteurs:accueil' %}" class="btn btn-primary">
+			🏠 Tableau de bord
+		</a>
+	</div>
+</div>
+
+<style>
+	.score-badge {
+		display: inline-block;
+		padding: 0.5rem 1rem;
+		border-radius: 20px;
+		font-weight: bold;
+		color: white;
+	}
+
+	.table-responsive {
+		max-height: 600px;
+		overflow-y: auto;
+	}
+
+	.badge-warning {
+		background-color: #ffc107;
+		color: #212529;
+	}
+</style>
+
+<script>
+	document.addEventListener('DOMContentLoaded', function () {
+		// Ajouter les couleurs appropriées aux scores
+		document.querySelectorAll('.score-badge').forEach(function (badge) {
+			const scoreText = badge.getAttribute('data-score');
+			const score = parseFloat(scoreText);
+
+			if (!isNaN(score)) {
+				badge.classList.add(getScoreClass(score));
+			}
+		});
+	});
+</script>
+{% endblock %}

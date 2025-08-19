@@ -1,0 +1,184 @@
+{% extends 'suivi_conducteurs/base.html' %}
+
+{% block title %}{{ title }} - Suivi des Conducteurs{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>{{ title }}</h2>
+    </div>
+    <div class="card-body">
+        <form method="post" class="notation-form">
+            {% csrf_token %}
+            
+            <!-- Informations générales -->
+            <div class="row">
+                <div class="col-4">
+                    <div class="form-group">
+                        <label for="{{ form.date_notation.id_for_label }}">{{ form.date_notation.label }}</label>
+                        {{ form.date_notation }}
+                        {% if form.date_notation.errors %}
+                            <div class="text-danger mt-1">
+                                {% for error in form.date_notation.errors %}
+                                    <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="form-group">
+                        <label for="{{ form.notateur.id_for_label }}">{{ form.notateur.label }}</label>
+                        {{ form.notateur }}
+                        {% if form.notateur.errors %}
+                            <div class="text-danger mt-1">
+                                {% for error in form.notateur.errors %}
+                                    <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="form-group">
+                        <label for="{{ form.conducteur.id_for_label }}">{{ form.conducteur.label }}</label>
+                        {{ form.conducteur }}
+                        {% if form.conducteur.errors %}
+                            <div class="text-danger mt-1">
+                                {% for error in form.conducteur.errors %}
+                                    <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Critères de notation -->
+            <hr style="margin: 2rem 0;">
+            <h3 class="mb-4">Critères d'évaluation</h3>
+            
+            <div class="criteres-grid">
+                {% for field in form %}
+                    {% if field.name|slice:":5" == "note_" %}
+                        <div class="critere-card">
+                            <div class="form-group mb-0">
+                                <label for="{{ field.id_for_label }}" class="mb-2">{{ field.label }}</label>
+                                {{ field }}
+                                {% if field.errors %}
+                                    <div class="text-danger mt-1">
+                                        {% for error in field.errors %}
+                                            <small>{{ error }}</small>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+
+            <!-- Erreurs globales du formulaire -->
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger mt-4">
+                    {% for error in form.non_field_errors %}
+                        <p>{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <!-- Boutons d'action -->
+            <div class="d-flex justify-content-between mt-4">
+                <a href="{% url 'suivi_conducteurs:liste_notations' %}" class="btn btn-secondary">
+                    ← Retour à la liste
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    💾 Enregistrer la notation
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-définir la date du jour
+    const dateInput = document.querySelector('input[type="date"]');
+    if (dateInput && !dateInput.value) {
+        const today = new Date().toISOString().split('T')[0];
+        dateInput.value = today;
+    }
+
+    // Validation en temps réel des notes
+    const noteInputs = document.querySelectorAll('.note-input');
+    noteInputs.forEach(function(input) {
+        input.addEventListener('input', function() {
+            const value = parseInt(this.value);
+            const min = parseInt(this.getAttribute('min'));
+            const max = parseInt(this.getAttribute('max'));
+            
+            // Réinitialiser les styles
+            this.style.borderColor = '#dee2e6';
+            this.style.backgroundColor = 'white';
+            
+            if (this.value && (value < min || value > max)) {
+                this.style.borderColor = '#dc3545';
+                this.style.backgroundColor = '#f8d7da';
+            } else if (this.value) {
+                this.style.borderColor = '#28a745';
+                this.style.backgroundColor = '#d4edda';
+            }
+        });
+        
+        // Calcul du score en temps réel
+        input.addEventListener('input', calculateRealTimeScore);
+    });
+    
+    function calculateRealTimeScore() {
+        const noteInputs = document.querySelectorAll('.note-input');
+        let totalNotes = 0;
+        let totalMax = 0;
+        let notesCount = 0;
+        
+        noteInputs.forEach(function(input) {
+            if (input.value && !isNaN(input.value)) {
+                totalNotes += parseInt(input.value);
+                totalMax += parseInt(input.getAttribute('max'));
+                notesCount++;
+            }
+        });
+        
+        if (notesCount > 0) {
+            const score = (totalNotes / totalMax) * 100;
+            showScorePreview(score, notesCount);
+        } else {
+            hideScorePreview();
+        }
+    }
+    
+    function showScorePreview(score, notesCount) {
+        let preview = document.getElementById('score-preview');
+        if (!preview) {
+            preview = document.createElement('div');
+            preview.id = 'score-preview';
+            preview.className = 'alert alert-info mt-3';
+            document.querySelector('.notation-form').appendChild(preview);
+        }
+        
+        const scoreClass = getScoreClass(score);
+        preview.innerHTML = `
+            <strong>Aperçu du score :</strong> 
+            <span class="score-badge ${scoreClass}">${formatScore(score)}%</span>
+            <small class="d-block mt-1">${notesCount} critère(s) noté(s)</small>
+        `;
+    }
+    
+    function hideScorePreview() {
+        const preview = document.getElementById('score-preview');
+        if (preview) {
+            preview.remove();
+        }
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,165 @@
+<!-- gestion_groupes/templates/gestion_groupes/tableau_bord.html -->
+{% extends 'gestion_groupes/base.html' %}
+
+{% block title %}{{ titre }} - Gestion des Groupes{% endblock %}
+
+{% block content %}
+<div class="row">
+	<div class="col-12">
+		<h1 class="mb-4">{{ titre }}</h1>
+	</div>
+</div>
+
+<!-- Informations utilisateur -->
+<div class="row mb-4">
+	<div class="col-8">
+		<div class="card">
+			<div class="card-header">
+				<h3>Informations de session</h3>
+			</div>
+			<div class="card-body">
+				<div class="row">
+					<div class="col-6">
+						<p><strong>Utilisateur :</strong> {{ user.get_full_name|default:user.username }}</p>
+						<p><strong>Email :</strong> {{ user.email|default:"Non renseigné" }}</p>
+						<p><strong>Rôle :</strong> {{ role }}</p>
+					</div>
+					<div class="col-6">
+						<p><strong>Dernière connexion :</strong>
+							{% if user.last_login %}
+							{{ user.last_login|date:"d/m/Y H:i" }}
+							{% else %}
+							Première connexion
+							{% endif %}
+						</p>
+						<p><strong>Statut :</strong>
+							{% if user.is_superuser %}
+							<span class="badge badge-danger">Superadministrateur</span>
+							{% elif user.groups.exists %}
+							{% for group in user.groups.all %}
+							<span class="badge badge-primary">{{ group.name }}</span>
+							{% endfor %}
+							{% else %}
+							<span class="badge badge-warning">Aucun groupe assigné</span>
+							{% endif %}
+						</p>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="col-4">
+		<div class="card">
+			<div class="card-header">
+				<h3>Accès autorisés</h3>
+			</div>
+			<div class="card-body">
+				{% if acces %}
+				<ul style="margin: 0; padding-left: 1.5rem;">
+					{% for acces_item in acces %}
+					<li style="margin-bottom: 0.5rem;">{{ acces_item }}</li>
+					{% endfor %}
+				</ul>
+				{% else %}
+				<p class="text-muted">Aucun accès spécifique</p>
+				{% endif %}
+			</div>
+		</div>
+	</div>
+</div>
+
+<!-- Actions disponibles -->
+{% if liens %}
+<div class="card">
+	<div class="card-header">
+		<h3>Actions disponibles</h3>
+	</div>
+	<div class="card-body">
+		<div class="row">
+			{% for lien in liens %}
+			<div class="col-6 mb-3">
+				<div class="card" style="border: 2px solid #dee2e6; height: 100%;">
+					<div class="card-body">
+						<h5 style="color: #28a745; margin-bottom: 0.5rem;">{{ lien.titre }}</h5>
+						<p style="font-size: 0.9rem; color: #6c757d; margin-bottom: 1rem;">{{ lien.description }}</p>
+						<a href="{{ lien.url }}" class="btn btn-primary btn-sm">
+							Accéder
+						</a>
+					</div>
+				</div>
+			</div>
+			{% endfor %}
+		</div>
+	</div>
+</div>
+{% else %}
+<div class="card">
+	<div class="card-body text-center">
+		<h3 class="text-warning">⚠️ Accès en attente</h3>
+		<p class="text-muted">Vous n'avez pas encore été assigné à un groupe.</p>
+		<p>Contactez votre administrateur pour obtenir les permissions nécessaires.</p>
+		<div class="mt-3">
+			<a href="{% url 'gestion_groupes:logout' %}" class="btn btn-secondary">
+				🚪 Se déconnecter
+			</a>
+		</div>
+	</div>
+</div>
+{% endif %}
+
+<!-- Aide contextuelle -->
+<div class="row mt-4">
+	<div class="col-12">
+		<div class="card">
+			<div class="card-header">
+				<h3>ℹ️ Aide</h3>
+			</div>
+			<div class="card-body">
+				{% if user.is_superuser %}
+				<div class="alert alert-info">
+					<strong>Superadministrateur :</strong> Vous avez accès à toutes les fonctionnalités du système.
+					Utilisez l'interface d'administration Django pour gérer les utilisateurs, groupes et permissions.
+				</div>
+				{% elif is_gestionnaire %}
+				<div class="alert alert-success">
+					<strong>Gestionnaire de groupes :</strong> Vous pouvez créer des utilisateurs et les assigner aux
+					groupes.
+					Utilisez les outils de gestion pour organiser les accès.
+				</div>
+				{% elif is_exploitation %}
+				<div class="alert alert-primary">
+					<strong>Service Exploitation :</strong> Vous pouvez effectuer les notations des conducteurs.
+					Accédez aux formulaires de notation pour évaluer les performances.
+				</div>
+				{% elif is_rh %}
+				<div class="alert alert-warning">
+					<strong>Service RH :</strong> Vous avez accès en consultation aux données des conducteurs et leurs
+					notations.
+				</div>
+				{% elif is_direction %}
+				<div class="alert alert-info">
+					<strong>Direction :</strong> Vous avez accès aux données de consultation et aux statistiques
+					globales.
+				</div>
+				{% else %}
+				<div class="alert alert-warning">
+					<strong>Utilisateur sans groupe :</strong> Contactez un gestionnaire de groupes ou un administrateur
+					pour être assigné au groupe approprié selon votre fonction.
+				</div>
+				{% endif %}
+
+				<div class="mt-3">
+					<h5>Groupes disponibles dans le système :</h5>
+					<ul>
+						<li><strong>Exploitation :</strong> Effectue les notations des conducteurs</li>
+						<li><strong>Ressources humaines :</strong> Consulte la liste des conducteurs</li>
+						<li><strong>Direction :</strong> Consulte la liste des conducteurs et les statistiques</li>
+						<li><strong>Gestionnaire de groupes :</strong> Affecte les utilisateurs aux groupes</li>
+					</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+{% endblock %}

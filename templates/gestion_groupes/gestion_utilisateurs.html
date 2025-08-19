@@ -1,0 +1,148 @@
+<!-- gestion_groupes/templates/gestion_groupes/gestion_utilisateurs.html -->
+{% extends 'gestion_groupes/base.html' %}
+
+{% block title %}{{ titre }} - Gestion des Groupes{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>{{ titre }}</h1>
+    <a href="{% url 'gestion_groupes:creer_utilisateur' %}" class="btn btn-primary">
+        ➕ Créer un utilisateur
+    </a>
+</div>
+
+<!-- Statistiques rapides -->
+<div class="row mb-4">
+    <div class="col-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-primary">{{ utilisateurs.count }}</h3>
+                <p class="mb-0">Utilisateurs total</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-success">{{ groupes.count }}</h3>
+                <p class="mb-0">Groupes</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-info">{{ utilisateurs|length|add:"-1" }}</h3>
+                <p class="mb-0">Utilisateurs actifs</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-warning">{% for user in utilisateurs %}{% if user.groups.count == 0 %}{{ forloop.counter0|add:"1" }}{% endif %}{% empty %}0{% endfor %}</h3>
+                <p class="mb-0">Sans groupe</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Liste des utilisateurs -->
+<div class="card">
+    <div class="card-header">
+        <h3>Liste des utilisateurs</h3>
+    </div>
+    <div class="card-body p-0">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>Utilisateur</th>
+                    <th>Email</th>
+                    <th>Groupes</th>
+                    <th>Statut</th>
+                    <th>Dernière connexion</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for utilisateur in utilisateurs %}
+                    <tr>
+                        <td>
+                            <strong>{{ utilisateur.get_full_name|default:utilisateur.username }}</strong>
+                            {% if utilisateur.is_superuser %}
+                                <span class="badge badge-danger">Super</span>
+                            {% endif %}
+                            {% if not utilisateur.is_active %}
+                                <span class="badge badge-secondary">Inactif</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ utilisateur.email|default:"-" }}</td>
+                        <td>
+                            {% if utilisateur.groups.exists %}
+                                {% for group in utilisateur.groups.all %}
+                                    <span class="badge badge-primary">{{ group.name }}</span>
+                                {% endfor %}
+                            {% else %}
+                                <span class="text-muted">Aucun groupe</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if utilisateur.is_active %}
+                                <span class="badge badge-success">Actif</span>
+                            {% else %}
+                                <span class="badge badge-secondary">Inactif</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if utilisateur.last_login %}
+                                {{ utilisateur.last_login|date:"d/m/Y H:i" }}
+                            {% else %}
+                                <span class="text-muted">Jamais</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'gestion_groupes:modifier_groupes_utilisateur' utilisateur.id %}" 
+                               class="btn btn-primary btn-sm">
+                                ✏️ Modifier
+                            </a>
+                            {% if not utilisateur.is_superuser %}
+                                <a href="{% url 'gestion_groupes:supprimer_utilisateur' utilisateur.id %}" 
+                                   class="btn btn-danger btn-sm"
+                                   onclick="return confirm('Êtes-vous sûr de vouloir supprimer cet utilisateur ?')">
+                                    🗑️ Supprimer
+                                </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Groupes disponibles -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h3>Groupes disponibles</h3>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for groupe in groupes %}
+                        <div class="col-6 mb-3">
+                            <div class="card" style="border: 2px solid #dee2e6;">
+                                <div class="card-body">
+                                    <h5 style="color: #28a745;">{{ groupe.name }}</h5>
+                                    <p class="text-muted mb-2">{{ groupe.user_set.count }} utilisateur(s)</p>
+                                    <small class="text-muted">{{ groupe.permissions.count }} permission(s)</small>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
